@@ -82,28 +82,40 @@
   <script type="text/javascript">
   document.getElementById('home-year').textContent = new Date().getFullYear();
 
-  // The last word of the top line: a random one on each load, a new one every second, three a second while hovered.
+  // The last word of the top line: a random one on each load. While the line is hovered it shows
+  // random letters (as on /now), and settles on a new word when the pointer leaves.
   (function() {
     const words = ['prompting', 'coding', 'designing', 'shipping', 'growing', 'learning', 'building', 'iterating', 'thinking', 'prototyping', 'debugging', 'shitposting', 'refactoring', 'deploying', 'simplifying', 'orchestrating', 'compiling', 'scaling', 'aligning', 'focusing', 'connecting'];
+    const letters = 'abcdefghijklmnopqrstuvwxyz';
     const word = document.getElementById('home-doing');
     const line = word.parentElement;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let current = -1;
     let timer = null;
-    function next() {
+    function pick() {
       let i;
       do { i = Math.floor(Math.random() * words.length); } while (i === current);
       current = i;
-      word.textContent = words[i];
+      return words[i];
     }
-    function run(ms) {
+    word.textContent = pick();
+    line.addEventListener('mouseenter', function() {
+      const next = pick();
+      if (calm) { word.textContent = next; return; }
+      const tick = function() {
+        let s = '';
+        for (let i = 0; i < next.length; i++) s += letters[Math.floor(Math.random() * letters.length)];
+        word.textContent = s;
+      };
       clearInterval(timer);
-      timer = setInterval(next, ms);
-    }
-    next();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    run(1000);
-    line.addEventListener('mouseenter', function() { next(); run(333); });
-    line.addEventListener('mouseleave', function() { run(1000); });
+      tick();
+      timer = setInterval(tick, 50);
+    });
+    line.addEventListener('mouseleave', function() {
+      clearInterval(timer);
+      timer = null;
+      word.textContent = words[current];
+    });
   })();
 
   // Copy the address instead of opening a mail app; fall back to mailto if the clipboard isn't available.
