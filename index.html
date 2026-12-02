@@ -72,7 +72,7 @@
     </div>
   </nav>
 
-  <p class="home-meta">ITERATING / AUCKLAND, NZ / <span id="home-year">2026</span></p>
+  <p class="home-meta">AUCKLAND, NZ / <span id="home-year">2026</span> / <span id="home-doing">BUILDING</span></p>
 
   <main class="home-hero">
     <h1 class="title"><a class="titlelink" href="/">Cristian</a></h1>
@@ -81,6 +81,30 @@
 
   <script type="text/javascript">
   document.getElementById('home-year').textContent = new Date().getFullYear();
+
+  // The last word of the top line: a random one on each load, a new one every second, three a second while hovered.
+  (function() {
+    const words = ['prompting', 'coding', 'designing', 'shipping', 'growing', 'learning', 'building', 'iterating', 'thinking', 'prototyping', 'debugging', 'shitposting', 'refactoring', 'deploying', 'simplifying', 'orchestrating', 'compiling', 'scaling', 'aligning', 'focusing', 'connecting'];
+    const word = document.getElementById('home-doing');
+    const line = word.parentElement;
+    let current = -1;
+    let timer = null;
+    function next() {
+      let i;
+      do { i = Math.floor(Math.random() * words.length); } while (i === current);
+      current = i;
+      word.textContent = words[i];
+    }
+    function run(ms) {
+      clearInterval(timer);
+      timer = setInterval(next, ms);
+    }
+    next();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    run(1000);
+    line.addEventListener('mouseenter', function() { next(); run(333); });
+    line.addEventListener('mouseleave', function() { run(1000); });
+  })();
 
   // Copy the address instead of opening a mail app; fall back to mailto if the clipboard isn't available.
   const copyEmail = document.getElementById('copy-email');
