@@ -54,7 +54,9 @@
     <filter id="home-warp" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.016 0.019" numOctaves="2" seed="7" result="noise"/>
       <feImage id="home-warp-spot" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="spot" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='.8'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='50' cy='50' r='50' fill='url(%23g)'/%3E%3C/svg%3E"/>
-      <feComposite in="noise" in2="spot" operator="in" result="local"/>
+      <feFlood id="home-warp-push" flood-color="#808080" result="push"/>
+      <feComposite in="push" in2="noise" operator="arithmetic" k1="0" k2="0.88" k3="0.12" k4="0" result="pushed"/>
+      <feComposite in="pushed" in2="spot" operator="in" result="local"/>
       <feFlood flood-color="#808080" result="flat"/>
       <feMerge result="map"><feMergeNode in="flat"/><feMergeNode in="local"/></feMerge>
       <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/>
@@ -139,7 +141,8 @@
     }
   })();
 
-  // Poke the portrait: it ripples like liquid around the pointer, and only there.
+  // Drag a finger over the portrait: it smears in the direction the pointer moves,
+  // only around the pointer, and springs back like jelly when the pointer stops.
   (function() {
     const avatar = document.querySelector('.home-bg-avatar');
     const filter = document.getElementById('home-warp');
@@ -148,46 +151,64 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const noise = filter.querySelector('feTurbulence');
     const spot = filter.querySelector('feImage');
+    const push = document.getElementById('home-warp-push');
     const warp = filter.querySelector('feDisplacementMap');
     let target = 0, level = 0, frame = null;
-    let toX = 0, toY = 0, x = 0, y = 0;
+    let toX = 0, toY = 0, x = 0, y = 0;          // pointer, and the spot easing after it
+    let moveX = 0, moveY = 0;                    // pointer travel since the last frame
+    let pullX = 0, pullY = 0, velX = 0, velY = 0; // the smear, on a spring
     function draw(now) {
-      level += (target - level) * 0.1;
-      x += (toX - x) * 0.25;
-      y += (toY - y) * 0.25;
-      if (target === 0 && level < 0.003) {
-        level = 0;
+      const size = avatar.offsetWidth;
+      const reach = size * 0.34;                 // radius of the finger
+      const limit = size * 0.45;                 // furthest the image is dragged
+      level += (target - level) * 0.12;
+      x += (toX - x) * 0.3;
+      y += (toY - y) * 0.3;
+      // Spring: pointer travel drags the image along, then it wobbles back to rest.
+      velX += (moveX * 3.2 - pullX) * 0.16; velX *= 0.8; pullX += velX;
+      velY += (moveY * 3.2 - pullY) * 0.16; velY *= 0.8; pullY += velY;
+      moveX *= 0.6; moveY *= 0.6;
+      const length = Math.hypot(pullX, pullY);
+      if (length > limit) { pullX *= limit / length; pullY *= limit / length; }
+      if (target === 0 && level < 0.003 && length < 0.5) {
+        level = 0; pullX = pullY = velX = velY = 0;
         frame = null;
         warp.setAttribute('scale', 0);
         avatar.classList.remove('is-warped');
         return;
       }
-      const size = avatar.offsetWidth;
-      const reach = size * 0.3;   // radius of the poke
+      const scale = limit * 2;                   // a colour of 0 or 255 moves a pixel by `limit`
+      // The map says where each pixel is fetched from, so dragging right means fetching from the left.
+      const r = Math.round(Math.max(0, Math.min(255, 127.5 - (pullX / scale) * 255)));
+      const g = Math.round(Math.max(0, Math.min(255, 127.5 - (pullY / scale) * 255)));
+      push.setAttribute('flood-color', 'rgb(' + r + ',' + g + ',128)');
       spot.setAttribute('x', (x - reach).toFixed(1));
       spot.setAttribute('y', (y - reach).toFixed(1));
       spot.setAttribute('width', (reach * 2).toFixed(1));
       spot.setAttribute('height', (reach * 2).toFixed(1));
-      warp.setAttribute('scale', (level * size * 0.3).toFixed(2));
+      warp.setAttribute('scale', (level * scale).toFixed(2));
       const fx = 0.016 + 0.005 * Math.sin(now / 1400);
       const fy = 0.019 + 0.005 * Math.cos(now / 1900);
       noise.setAttribute('baseFrequency', fx.toFixed(5) + ' ' + fy.toFixed(5));
       frame = requestAnimationFrame(draw);
     }
+    let lastX = null, lastY = null;
     window.addEventListener('mousemove', function(e) {
       const box = avatar.getBoundingClientRect();
       const radius = box.width / 2;
       toX = e.clientX - box.left;
       toY = e.clientY - box.top;
-      const inside = Math.hypot(toX - radius, toY - radius) <= radius * 1.1;
+      const inside = Math.hypot(toX - radius, toY - radius) <= radius * 1.15;
       if (inside && target === 0) { x = toX; y = toY; }   // start under the pointer, not where it last was
+      if (inside && lastX !== null) { moveX += e.clientX - lastX; moveY += e.clientY - lastY; }
+      lastX = e.clientX; lastY = e.clientY;
       target = inside ? 1 : 0;
       if (inside && !frame) {
         avatar.classList.add('is-warped');
         frame = requestAnimationFrame(draw);
       }
     }, { passive: true });
-    document.documentElement.addEventListener('mouseleave', function() { target = 0; });
+    document.documentElement.addEventListener('mouseleave', function() { target = 0; lastX = lastY = null; });
   })();
 
   // Copy the address instead of opening a mail app; fall back to mailto if the clipboard isn't available.
