@@ -55,7 +55,7 @@
       <feTurbulence type="fractalNoise" baseFrequency="0.016 0.019" numOctaves="2" seed="7" result="noise"/>
       <feImage id="home-warp-spot" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="spot" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='.8'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='50' cy='50' r='50' fill='url(%23g)'/%3E%3C/svg%3E"/>
       <feFlood id="home-warp-push" flood-color="#808080" result="push"/>
-      <feComposite in="push" in2="noise" operator="arithmetic" k1="0" k2="0.88" k3="0.12" k4="0" result="pushed"/>
+      <feComposite in="push" in2="noise" operator="arithmetic" k1="0" k2="1" k3="0" k4="0" result="pushed"/>
       <feComposite in="pushed" in2="spot" operator="in" result="local"/>
       <feFlood flood-color="#808080" result="flat"/>
       <feMerge result="map"><feMergeNode in="flat"/><feMergeNode in="local"/></feMerge>
@@ -142,21 +142,20 @@
   })();
 
   // Drag a finger over the portrait: it smears in the direction the pointer moves,
-  // only around the pointer, and springs back like jelly when the pointer stops.
+  // only around the pointer, and eases back when the pointer stops.
   (function() {
     const avatar = document.querySelector('.home-bg-avatar');
     const filter = document.getElementById('home-warp');
     if (!avatar || !filter) return;
     if (!window.matchMedia('(hover: hover)').matches) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const noise = filter.querySelector('feTurbulence');
     const spot = filter.querySelector('feImage');
     const push = document.getElementById('home-warp-push');
     const warp = filter.querySelector('feDisplacementMap');
     let target = 0, level = 0, frame = null;
     let toX = 0, toY = 0, x = 0, y = 0;          // pointer, and the spot easing after it
     let moveX = 0, moveY = 0;                    // pointer travel since the last frame
-    let pullX = 0, pullY = 0, velX = 0, velY = 0; // the smear, on a spring
+    let pullX = 0, pullY = 0;                    // the smear
     function draw(now) {
       const size = avatar.offsetWidth;
       const reach = size * 0.34;                 // radius of the finger
@@ -164,14 +163,14 @@
       level += (target - level) * 0.12;
       x += (toX - x) * 0.3;
       y += (toY - y) * 0.3;
-      // Spring: pointer travel drags the image along, then it wobbles back to rest.
-      velX += (moveX * 3.2 - pullX) * 0.16; velX *= 0.8; pullX += velX;
-      velY += (moveY * 3.2 - pullY) * 0.16; velY *= 0.8; pullY += velY;
-      moveX *= 0.6; moveY *= 0.6;
+      // Pointer travel drags the image along; it eases back to rest with no overshoot.
+      pullX += (moveX * 2.4 - pullX) * 0.14;
+      pullY += (moveY * 2.4 - pullY) * 0.14;
+      moveX *= 0.82; moveY *= 0.82;
       const length = Math.hypot(pullX, pullY);
       if (length > limit) { pullX *= limit / length; pullY *= limit / length; }
       if (target === 0 && level < 0.003 && length < 0.5) {
-        level = 0; pullX = pullY = velX = velY = 0;
+        level = 0; pullX = pullY = 0;
         frame = null;
         warp.setAttribute('scale', 0);
         avatar.classList.remove('is-warped');
@@ -187,9 +186,6 @@
       spot.setAttribute('width', (reach * 2).toFixed(1));
       spot.setAttribute('height', (reach * 2).toFixed(1));
       warp.setAttribute('scale', (level * scale).toFixed(2));
-      const fx = 0.016 + 0.005 * Math.sin(now / 1400);
-      const fy = 0.019 + 0.005 * Math.cos(now / 1900);
-      noise.setAttribute('baseFrequency', fx.toFixed(5) + ' ' + fy.toFixed(5));
       frame = requestAnimationFrame(draw);
     }
     let lastX = null, lastY = null;
