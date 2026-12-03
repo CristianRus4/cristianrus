@@ -366,7 +366,8 @@ body:has(.home-hero)::after {
     content: "";
     position: fixed;
     left: var(--home-inset-x);
-    right: var(--home-inset-x);
+    /* Stops short of the vertical tagline (two lines of 1.2 at its font size) so it never cuts through it. */
+    right: calc(var(--home-inset-x) + 2.4 * clamp(0.68rem, 1.1vw, 1rem) + 1rem);
     bottom: var(--home-i-top);   /* rests on the dot of the "i" */
     height: 1px;
     background: var(--home-rule);
@@ -509,6 +510,7 @@ body:has(.home-hero)::after {
 
 @media (max-width: 640px) {
     body:has(.home-hero)::after {
+        right: var(--home-inset-x);
         bottom: calc(var(--home-inset-y) - 1.25rem);
     }
     .home-nav {
