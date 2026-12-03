@@ -366,8 +366,7 @@ body:has(.home-hero)::after {
     content: "";
     position: fixed;
     left: var(--home-inset-x);
-    /* Stops short of the vertical tagline (two lines of 1.2 at its font size) so it never cuts through it. */
-    right: calc(var(--home-inset-x) + 2.4 * clamp(0.68rem, 1.1vw, 1rem) + 1rem);
+    right: var(--home-inset-x);
     bottom: var(--home-i-top);   /* rests on the dot of the "i" */
     height: 1px;
     background: var(--home-rule);
@@ -465,27 +464,26 @@ body:has(.home-hero)::after {
     transform: translateY(-0.01659em) scaleY(0.95687);
     transform-origin: center bottom;
 }
+/* The tagline runs down the right edge in one line, from under the contact
+   column to just above the horizontal rule. */
 .home-hero .sub {
+    --home-sub-room: max(0rem, calc(100dvh - var(--home-sub-top) - var(--home-i-top) - 1rem));
     position: fixed;
-    right: calc(var(--home-inset-x) + 2lh);
-    bottom: var(--home-inset-y);
-    margin-bottom: 0;
-    /* After rotate(90deg) this width is the vertical span. Cap it so
-       the spine cannot climb into the top-right contact stack. */
-    max-width: max(0rem, calc(100dvh - var(--home-inset-y) - var(--home-sub-top)));
-    overflow: hidden;
+    right: var(--home-inset-x);
+    top: var(--home-sub-top);
+    margin: 0;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
     white-space: nowrap;
-    font-size: min(
-        clamp(0.68rem, 1.1vw, 1rem),
-        calc((100dvh - var(--home-inset-y) - var(--home-sub-top)) / 24)
-    );
+    max-height: var(--home-sub-room);
+    overflow: hidden;
+    font-size: min(clamp(0.68rem, 1.1vw, 1rem), calc(var(--home-sub-room) / 24));
     font-weight: 700;
     letter-spacing: 0.04em;
     line-height: 1.2;
     text-transform: uppercase;
-    transform: rotate(90deg);
-    transform-origin: right bottom;
 }
+.home-hero .sub br { display: none; }
 
 /* Large printed avatar, closer to the original treatment. */
 .home-bg-avatar {
@@ -510,7 +508,6 @@ body:has(.home-hero)::after {
 
 @media (max-width: 640px) {
     body:has(.home-hero)::after {
-        right: var(--home-inset-x);
         bottom: calc(var(--home-inset-y) - 1.25rem);
     }
     .home-nav {
@@ -537,23 +534,8 @@ body:has(.home-hero)::after {
         --home-sub-top: 9.75rem;
     }
     .home-hero .sub {
-        right: var(--home-inset-x);
-        left: auto;
-        top: 9.75rem;
-        bottom: auto;
-        writing-mode: vertical-rl;
-        text-orientation: mixed;
-        transform: none;
-        transform-origin: right top;
-        max-width: none;
-        max-height: max(0rem, calc(100dvh - 9.75rem - var(--home-title-block) - var(--home-inset-y)));
-        overflow: hidden;
-        font-size: min(
-            clamp(0.68rem, 1.1vw, 1rem),
-            calc((100dvh - 9.75rem - var(--home-title-block) - var(--home-inset-y)) / 24)
-        );
+        --home-sub-room: max(0rem, calc(100dvh - 9.75rem - var(--home-title-block) - var(--home-inset-y)));
     }
-    .home-hero .sub br { display: none; }
 }
 
 @media (max-height: 500px) {
