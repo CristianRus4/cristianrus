@@ -349,8 +349,15 @@ body:has(.home-hero) {
     --home-inset-y: 8vh;
     --home-grid-gap: clamp(0.75rem, 1.25vw, 1.25rem);
     --home-rule: color-mix(in srgb, var(--ink) 70%, transparent);
-    --home-title-size: var(--swiss-title-size);
+    /* The wordmark is sized so the left edge of its "i" lands on the vertical rule.
+       Geist Bold at -0.045em tracking: the "i" starts 1.12604em from the title's left edge,
+       its dot tops out 0.71em above the baseline, and the baseline sits 0.02962em above
+       the bottom of the title's 0.76 line box. */
+    --home-rule-x: 20vw;
+    --home-title-size: calc((var(--home-rule-x) - var(--home-inset-x)) / 1.12604);
     --home-title-block: calc(var(--home-title-size) * 0.76);
+    --home-baseline: calc(var(--home-inset-y) + var(--home-title-size) * 0.02962);
+    --home-i-top: calc(var(--home-baseline) + var(--home-title-size) * 0.71);
     /* Ceiling for the vertical tagline: below 03 CONTACT / MAIL TEXT SOCIAL. */
     --home-sub-top: calc(8rem + 20px);
 }
@@ -360,7 +367,7 @@ body:has(.home-hero)::after {
     position: fixed;
     left: var(--home-inset-x);
     right: var(--home-inset-x);
-    bottom: calc(var(--home-inset-y) + var(--home-title-block) + 1rem);
+    bottom: var(--home-i-top);   /* rests on the dot of the "i" */
     height: 1px;
     background: var(--home-rule);
     z-index: 1;
@@ -378,7 +385,7 @@ body:has(.home-hero)::after {
     column-gap: var(--home-grid-gap);
     line-height: 1.35;
     margin: 0;
-    font-size: clamp(0.68rem, 1vw, 0.86rem);
+    font-size: clamp(0.68rem, 1.1vw, 1rem);
 }
 .home-nav .nav-col {
     display: flex;
@@ -414,7 +421,7 @@ body:has(.home-hero)::after {
     z-index: 2;
     margin: 0;
     grid-column: 1 / span 2;
-    font-size: clamp(0.68rem, 1vw, 0.86rem);
+    font-size: clamp(0.68rem, 1.1vw, 1rem);
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -425,8 +432,8 @@ body:has(.home-hero)::after {
     content: "";
     position: fixed;
     top: 2.2rem;
-    bottom: var(--home-inset-y);
-    left: 20vw;
+    bottom: var(--home-baseline);   /* stops at the foot of the "i" */
+    left: var(--home-rule-x);
     width: 1px;
     background: var(--home-rule);
 }
@@ -448,6 +455,14 @@ body:has(.home-hero)::after {
     font-size: var(--home-title-size);
     line-height: 0.76;
     letter-spacing: -0.045em;
+    white-space: nowrap;
+}
+/* A round "C" overshoots the baseline and the cap line. Squeeze it by 4% so it
+   stands exactly between the baseline and the dot of the "i", like the rule above it. */
+.home-hero .title-c {
+    display: inline-block;
+    transform: translateY(-0.01659em) scaleY(0.95687);
+    transform-origin: center bottom;
 }
 .home-hero .sub {
     position: fixed;
@@ -460,7 +475,7 @@ body:has(.home-hero)::after {
     overflow: hidden;
     white-space: nowrap;
     font-size: min(
-        clamp(0.68rem, 1vw, 0.86rem),
+        clamp(0.68rem, 1.1vw, 1rem),
         calc((100dvh - var(--home-inset-y) - var(--home-sub-top)) / 24)
     );
     font-weight: 700;
@@ -487,6 +502,9 @@ body:has(.home-hero)::after {
     mix-blend-mode: multiply;
     opacity: 0.85;
     pointer-events: none;
+}
+.home-bg-avatar.is-warped {
+    filter: url(#home-warp) grayscale(1) contrast(1.05);
 }
 
 @media (max-width: 640px) {
@@ -529,7 +547,7 @@ body:has(.home-hero)::after {
         max-height: max(0rem, calc(100dvh - 9.75rem - var(--home-title-block) - var(--home-inset-y)));
         overflow: hidden;
         font-size: min(
-            clamp(0.68rem, 1vw, 0.86rem),
+            clamp(0.68rem, 1.1vw, 1rem),
             calc((100dvh - 9.75rem - var(--home-title-block) - var(--home-inset-y)) / 24)
         );
     }
@@ -661,6 +679,9 @@ body:has(#dash) {            /* beat style.css's id-level rule (loaded later) */
         filter: grayscale(1) contrast(1.6) brightness(0.65);
         -webkit-mask-image: radial-gradient(circle, #000 32%, transparent 70%);
         mask-image: radial-gradient(circle, #000 32%, transparent 70%);
+    }
+    .home-bg-avatar.is-warped {
+        filter: url(#home-warp) grayscale(1) contrast(1.6) brightness(0.65);
     }
 
     .tl-seg     { background: var(--paper); }

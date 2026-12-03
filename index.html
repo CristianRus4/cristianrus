@@ -5,12 +5,12 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#D6402F" media="(prefers-color-scheme: light)">
 	<meta name="theme-color" content="#070707" media="(prefers-color-scheme: dark)">
-	<meta name="description" content="Cristian Rus — digital designer and iOS developer based in Wellington, New Zealand.">
+	<meta name="description" content="Cristian Rus — digital designer and iOS developer based in Auckland, New Zealand.">
 	<link rel="canonical" href="https://www.cristianrus.me/">
 	<meta property="og:type" content="website">
 	<meta property="og:url" content="https://www.cristianrus.me/">
 	<meta property="og:title" content="Cristian Rus">
-	<meta property="og:description" content="Cristian Rus — digital designer and iOS developer based in Wellington, New Zealand.">
+	<meta property="og:description" content="Cristian Rus — digital designer and iOS developer based in Auckland, New Zealand.">
 	<meta property="og:image" content="https://www.cristianrus.me/og.png">
 	<meta property="og:image:width" content="1200">
 	<meta property="og:image:height" content="630">
@@ -30,9 +30,9 @@
 	  "url": "https://www.cristianrus.me/",
 	  "image": "https://www.cristianrus.me/images/avatar.jpg",
 	  "jobTitle": "Designer and iOS developer",
-	  "description": "Designer and independent developer in Wellington, New Zealand, interested in how design and technology shape society and human behaviour.",
+	  "description": "Designer and independent developer in Auckland, New Zealand, interested in how design and technology shape society and human behaviour.",
 	  "email": "mailto:cristianrus@hey.com",
-	  "homeLocation": { "@type": "Place", "name": "Wellington, New Zealand" },
+	  "homeLocation": { "@type": "Place", "name": "Auckland, New Zealand" },
 	  "worksFor": { "@type": "Organization", "name": "Cntxt Labs", "url": "https://cntxtlabs.co" },
 	  "knowsAbout": ["Digital product design", "iOS app development", "User research", "Human behaviour"],
 	  "sameAs": [
@@ -50,6 +50,12 @@
 	<body>
 
   <img class="home-bg-avatar" src="images/avatar.jpg" alt="Portrait of Cristian Rus"/>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="home-warp" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.011 0.013" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
 
   <nav class="home-nav">
     <div class="nav-col">
@@ -75,8 +81,8 @@
   <p class="home-meta">AUCKLAND, NZ / <span id="home-year">2026</span> / <span id="home-doing">BUILDING</span></p>
 
   <main class="home-hero">
-    <h1 class="title"><a class="titlelink" href="/">Cristian</a></h1>
-    <p class="sub">DESIGN &<br>HUMAN BEHAVIOUR</p>
+    <h1 class="title"><a class="titlelink" href="/"><span class="title-c">C</span>ristian</a></h1>
+    <p class="sub">DESIGN &amp; <br>HUMAN BEHAVIOUR</p>
   </main>
 
   <script type="text/javascript">
@@ -99,7 +105,7 @@
       return words[i];
     }
     word.textContent = pick();
-    line.addEventListener('mouseenter', function() {
+    function start() {
       const next = pick();
       if (calm) { word.textContent = next; return; }
       const tick = function() {
@@ -110,12 +116,62 @@
       clearInterval(timer);
       tick();
       timer = setInterval(tick, 50);
-    });
-    line.addEventListener('mouseleave', function() {
+    }
+    function settle() {
       clearInterval(timer);
       timer = null;
       word.textContent = words[current];
-    });
+    }
+    if (window.matchMedia('(hover: hover)').matches) {
+      line.addEventListener('mouseenter', start);
+      line.addEventListener('mouseleave', settle);
+    } else {
+      // No hover on a touch screen: a tap runs the letters for a moment, then lands on a new word.
+      line.addEventListener('click', function() {
+        if (timer) return;
+        start();
+        if (!calm) setTimeout(settle, 600);
+      });
+    }
+  })();
+
+  // The portrait ripples like liquid while the pointer is over it, more the closer to its centre.
+  (function() {
+    const avatar = document.querySelector('.home-bg-avatar');
+    const filter = document.getElementById('home-warp');
+    if (!avatar || !filter) return;
+    if (!window.matchMedia('(hover: hover)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const noise = filter.querySelector('feTurbulence');
+    const warp = filter.querySelector('feDisplacementMap');
+    let target = 0, level = 0, frame = null;
+    function draw(now) {
+      level += (target - level) * 0.08;
+      if (target === 0 && level < 0.003) {
+        level = 0;
+        frame = null;
+        warp.setAttribute('scale', 0);
+        avatar.classList.remove('is-warped');
+        return;
+      }
+      const size = avatar.offsetWidth;
+      warp.setAttribute('scale', (level * size * 0.18).toFixed(2));
+      const fx = 0.011 + 0.004 * Math.sin(now / 1400);
+      const fy = 0.013 + 0.004 * Math.cos(now / 1900);
+      noise.setAttribute('baseFrequency', fx.toFixed(5) + ' ' + fy.toFixed(5));
+      frame = requestAnimationFrame(draw);
+    }
+    window.addEventListener('mousemove', function(e) {
+      const box = avatar.getBoundingClientRect();
+      const radius = box.width / 2;
+      const distance = Math.hypot(e.clientX - (box.left + radius), e.clientY - (box.top + radius)) / radius;
+      target = Math.max(0, Math.min(1, 1.05 - distance));
+      if (target > 0 && !frame) {
+        avatar.classList.add('is-warped');
+        frame = requestAnimationFrame(draw);
+      }
+    }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', function() { target = 0; });
   })();
 
   // Copy the address instead of opening a mail app; fall back to mailto if the clipboard isn't available.

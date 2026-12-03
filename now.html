@@ -35,7 +35,7 @@
 				  </tr>
 				  <tr>
 				    <th scope="row">location</th>
-				    <td><span id="location">Wellington, NZ</span></td>
+				    <td><span id="location">Auckland, NZ</span></td>
 				  </tr>
 				  <tr>
 				    <th scope="row">conditions</th>
@@ -153,14 +153,14 @@
 
   // Location is already in the HTML; it just gets the letters treatment.
   const place = $('location').textContent;
-  scramble($('location'), 13);
+  scramble($('location'), 12);
   settle($('location'), el => { el.textContent = place; });
 
   [['weather-info', 16], ['workout-info', 18], ['top-song', 10], ['last-movie', 12], ['last-book', 20]]
     .forEach(([id, length]) => scramble($(id), length));
 
   // Weather (OpenWeatherMap).
-  fetch('https://api.openweathermap.org/data/2.5/weather?q=Wellington,nz&units=metric&appid=1def22ce2b0dcb06bec08ed98beda671')
+  fetch('https://api.openweathermap.org/data/2.5/weather?q=Auckland,nz&units=metric&appid=1def22ce2b0dcb06bec08ed98beda671')
     .then(r => r.json())
     .then(data => {
       const text = `${data.weather[0].description} and ${Math.floor(data.main.temp)}°C`;
