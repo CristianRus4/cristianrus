@@ -507,9 +507,6 @@ body:has(.home-hero)::after {
 }
 
 @media (max-width: 640px) {
-    body:has(.home-hero)::after {
-        bottom: calc(var(--home-inset-y) - 1.25rem);
-    }
     .home-nav {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         column-gap: var(--home-grid-gap);
@@ -524,17 +521,16 @@ body:has(.home-hero)::after {
     .home-meta::after { display: none; }
     .home-hero .title {
         grid-column: 1 / span 5;
-        font-size: clamp(4.4rem, 24vw, 7.5rem);
     }
     .home-bg-avatar {
         width: 72vw;
         height: auto;
     }
+    /* No vertical rule here, so the wordmark takes its own size; the horizontal
+       rule still rests on the dot of the "i". */
     body:has(.home-hero) {
         --home-sub-top: 9.75rem;
-    }
-    .home-hero .sub {
-        --home-sub-room: max(0rem, calc(100dvh - 9.75rem - var(--home-title-block) - var(--home-inset-y)));
+        --home-title-size: clamp(4.4rem, 24vw, 7.5rem);
     }
 }
 

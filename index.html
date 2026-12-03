@@ -148,7 +148,6 @@
     const avatar = document.querySelector('.home-bg-avatar');
     const filter = document.getElementById('home-warp');
     if (!avatar || !filter) return;
-    if (!window.matchMedia('(hover: hover)').matches) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const noise = filter.querySelector('feTurbulence');
     const ripple = document.getElementById('home-warp-ripple');
@@ -182,11 +181,11 @@
       lens.setAttribute('scale', (Math.min(1, level * 3) * reach * 1.2).toFixed(2));
       frame = requestAnimationFrame(draw);
     }
-    window.addEventListener('mousemove', function(e) {
+    function move(clientX, clientY) {
       const box = avatar.getBoundingClientRect();
       const radius = box.width / 2;
-      toX = e.clientX - box.left;
-      toY = e.clientY - box.top;
+      toX = clientX - box.left;
+      toY = clientY - box.top;
       const distance = Math.hypot(toX - radius, toY - radius) / radius;
       if (distance < 1.05 && target === 0) { x = toX; y = toY; }   // start under the pointer
       target = Math.max(0, Math.min(1, 1.05 - distance));
@@ -194,8 +193,22 @@
         avatar.classList.add('is-warped');
         frame = requestAnimationFrame(draw);
       }
+    }
+    function leave() { target = 0; }
+    let touchedAt = 0;   // a tap is followed by a pretend mouse move; ignore it or the effect never ends
+    window.addEventListener('mousemove', function(e) {
+      if (Date.now() - touchedAt > 1000) move(e.clientX, e.clientY);
     }, { passive: true });
-    document.documentElement.addEventListener('mouseleave', function() { target = 0; });
+    document.documentElement.addEventListener('mouseleave', leave);
+    // On a touch screen the finger is the pointer: the effect runs while it rests or moves on the portrait.
+    function touch(e) {
+      touchedAt = Date.now();
+      if (e.touches.length) move(e.touches[0].clientX, e.touches[0].clientY);
+      else leave();
+    }
+    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type) {
+      window.addEventListener(type, touch, { passive: true });
+    });
   })();
 
   // Copy the address instead of opening a mail app; fall back to mailto if the clipboard isn't available.
