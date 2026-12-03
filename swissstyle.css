@@ -519,6 +519,7 @@ body:has(.home-hero)::after {
         top: 9.75rem;
     }
     .home-meta::after { display: none; }
+    body:has(.home-hero)::after { display: none; }
     .home-hero .title {
         grid-column: 1 / span 5;
     }
@@ -526,8 +527,7 @@ body:has(.home-hero)::after {
         width: 72vw;
         height: auto;
     }
-    /* No vertical rule here, so the wordmark takes its own size; the horizontal
-       rule still rests on the dot of the "i". */
+    /* No rules on a phone, so the wordmark takes its own size. */
     body:has(.home-hero) {
         --home-sub-top: 9.75rem;
         --home-title-size: clamp(4.4rem, 24vw, 7.5rem);
