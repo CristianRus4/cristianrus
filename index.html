@@ -52,8 +52,12 @@
   <img class="home-bg-avatar" src="images/avatar.jpg" alt="Portrait of Cristian Rus"/>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <filter id="home-warp" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="0.011 0.013" numOctaves="2" seed="7" result="noise"/>
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.016 0.019" numOctaves="2" seed="7" result="noise"/>
+      <feImage id="home-warp-spot" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="spot" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='.8'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='50' cy='50' r='50' fill='url(%23g)'/%3E%3C/svg%3E"/>
+      <feComposite in="noise" in2="spot" operator="in" result="local"/>
+      <feFlood flood-color="#808080" result="flat"/>
+      <feMerge result="map"><feMergeNode in="flat"/><feMergeNode in="local"/></feMerge>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </svg>
 
@@ -135,7 +139,7 @@
     }
   })();
 
-  // The portrait ripples like liquid while the pointer is over it, more the closer to its centre.
+  // Poke the portrait: it ripples like liquid around the pointer, and only there.
   (function() {
     const avatar = document.querySelector('.home-bg-avatar');
     const filter = document.getElementById('home-warp');
@@ -143,10 +147,14 @@
     if (!window.matchMedia('(hover: hover)').matches) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const noise = filter.querySelector('feTurbulence');
+    const spot = filter.querySelector('feImage');
     const warp = filter.querySelector('feDisplacementMap');
     let target = 0, level = 0, frame = null;
+    let toX = 0, toY = 0, x = 0, y = 0;
     function draw(now) {
-      level += (target - level) * 0.08;
+      level += (target - level) * 0.1;
+      x += (toX - x) * 0.25;
+      y += (toY - y) * 0.25;
       if (target === 0 && level < 0.003) {
         level = 0;
         frame = null;
@@ -155,18 +163,26 @@
         return;
       }
       const size = avatar.offsetWidth;
-      warp.setAttribute('scale', (level * size * 0.18).toFixed(2));
-      const fx = 0.011 + 0.004 * Math.sin(now / 1400);
-      const fy = 0.013 + 0.004 * Math.cos(now / 1900);
+      const reach = size * 0.3;   // radius of the poke
+      spot.setAttribute('x', (x - reach).toFixed(1));
+      spot.setAttribute('y', (y - reach).toFixed(1));
+      spot.setAttribute('width', (reach * 2).toFixed(1));
+      spot.setAttribute('height', (reach * 2).toFixed(1));
+      warp.setAttribute('scale', (level * size * 0.3).toFixed(2));
+      const fx = 0.016 + 0.005 * Math.sin(now / 1400);
+      const fy = 0.019 + 0.005 * Math.cos(now / 1900);
       noise.setAttribute('baseFrequency', fx.toFixed(5) + ' ' + fy.toFixed(5));
       frame = requestAnimationFrame(draw);
     }
     window.addEventListener('mousemove', function(e) {
       const box = avatar.getBoundingClientRect();
       const radius = box.width / 2;
-      const distance = Math.hypot(e.clientX - (box.left + radius), e.clientY - (box.top + radius)) / radius;
-      target = Math.max(0, Math.min(1, 1.05 - distance));
-      if (target > 0 && !frame) {
+      toX = e.clientX - box.left;
+      toY = e.clientY - box.top;
+      const inside = Math.hypot(toX - radius, toY - radius) <= radius * 1.1;
+      if (inside && target === 0) { x = toX; y = toY; }   // start under the pointer, not where it last was
+      target = inside ? 1 : 0;
+      if (inside && !frame) {
         avatar.classList.add('is-warped');
         frame = requestAnimationFrame(draw);
       }
